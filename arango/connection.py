@@ -8,7 +8,6 @@ __all__ = [
 
 import logging
 import sys
-import time
 from abc import abstractmethod
 from typing import Any, Callable, Optional, Sequence, Set, Tuple, Union
 
@@ -406,9 +405,8 @@ class JwtConnection(BaseConnection):
         if resp.error_code != 11 or resp.status_code != 401:
             return resp
 
-        now = int(time.time())
-        has_credentials = self._username is not None and self._password is not None
-        if not has_credentials and self._token_exp < now - self.exp_leeway:
+        # Application-supplied tokens cannot be renewed using credentials.
+        if self._username is None or self._password is None:
             return resp
 
         self.refresh_token()
