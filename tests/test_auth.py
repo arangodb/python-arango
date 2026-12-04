@@ -77,6 +77,17 @@ def test_auth_jwt(client, db_name, username, password, secret):
     assert isinstance(db.properties(), dict)
 
 
+def test_auth_user_token_rejection(client, secret):
+    # The token is unexpired, but the server will reject its signature.
+    token = generate_jwt(secret + "-invalid")
+    db = client.db("_system", user_token=token)
+
+    with assert_raises(ServerVersionError) as err:
+        db.version()
+    assert err.value.http_code == HTTP_UNAUTHORIZED
+    assert err.value.error_code == FORBIDDEN
+
+
 # TODO re-examine commented out code
 def test_auth_superuser_token(client, db_name, root_password, secret):
     token = generate_jwt(secret)
