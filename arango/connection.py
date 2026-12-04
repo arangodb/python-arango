@@ -373,7 +373,6 @@ class JwtConnection(BaseConnection):
         self._username = username
         self._password = password
 
-        self.exp_leeway: int = 0
         self._auth_header: Optional[str] = None
         self._token: Optional[str] = None
         self._token_exp: int = sys.maxsize
