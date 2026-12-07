@@ -1,7 +1,11 @@
 import time
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
+from threading import Event
 
 import jwt
 
+from arango import ArangoClient
 from arango.connection import BasicConnection, JwtConnection, JwtSuperuserConnection
 from arango.errno import FORBIDDEN, HTTP_UNAUTHORIZED
 from arango.exceptions import (
@@ -75,6 +79,46 @@ def test_auth_jwt(client, db_name, username, password, secret):
     assert isinstance(db.conn, JwtConnection)
     assert isinstance(db.version(), str)
     assert isinstance(db.properties(), dict)
+
+
+def test_auth_jwt_concurrent_token_replacement(monkeypatch):
+    # Verify overlapping token replacements cannot leave the stored token inconsistent.
+    secret = "test-jwt-token-replacement-secret"
+    first_token = generate_jwt(secret, exp=3600)
+    second_token = generate_jwt(secret, exp=7200)
+    reading_expiry = Event()
+    resume = Event()
+    original_decode = jwt.decode
+
+    class PausedPayload(dict):
+        def __getitem__(self, key):
+            if key == "exp":
+                reading_expiry.set()
+                assert resume.wait(timeout=5), "Token replacement did not resume"
+            return super().__getitem__(key)
+
+    def decode(token, *args, **kwargs):
+        payload = original_decode(token, *args, **kwargs)
+        return PausedPayload(payload) if token == first_token else payload
+
+    with closing(ArangoClient()) as client:
+        connection = client.db(user_token=generate_jwt(secret, exp=10800)).conn
+        monkeypatch.setattr("arango.connection.jwt.decode", decode)
+
+        with ThreadPoolExecutor(max_workers=1) as executor:
+            first_replacement = executor.submit(connection.set_token, first_token)
+            try:
+                # Pause the first replacement while the second one completes.
+                assert reading_expiry.wait(timeout=5), "Expiry was not read"
+                connection.set_token(second_token)
+            finally:
+                resume.set()
+            first_replacement.result(timeout=5)
+
+        payload = original_decode(
+            connection._token, options={"verify_signature": False}
+        )
+        assert connection._token_exp == payload["exp"]
 
 
 def test_auth_user_token_rejection(client, secret):

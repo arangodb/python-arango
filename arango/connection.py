@@ -9,6 +9,7 @@ __all__ = [
 import logging
 import sys
 from abc import abstractmethod
+from threading import Lock
 from typing import Any, Callable, Optional, Sequence, Set, Tuple, Union
 
 import jwt
@@ -373,6 +374,7 @@ class JwtConnection(BaseConnection):
         self._username = username
         self._password = password
 
+        self._token_lock = Lock()
         self._auth_header: Optional[str] = None
         self._token: Optional[str] = None
         self._token_exp: int = sys.maxsize
@@ -395,8 +397,10 @@ class JwtConnection(BaseConnection):
         """
         host_index = self._host_resolver.get_host_index()
 
-        if self._auth_header is not None:
-            request.headers["Authorization"] = self._auth_header
+        with self._token_lock:
+            auth_header = self._auth_header
+        if auth_header is not None:
+            request.headers["Authorization"] = auth_header
 
         resp = self.process_request(host_index, request)
 
@@ -410,8 +414,10 @@ class JwtConnection(BaseConnection):
 
         self.refresh_token()
 
-        if self._auth_header is not None:
-            request.headers["Authorization"] = self._auth_header
+        with self._token_lock:
+            auth_header = self._auth_header
+        if auth_header is not None:
+            request.headers["Authorization"] = auth_header
 
         return self.process_request(host_index, request)
 
@@ -466,9 +472,12 @@ class JwtConnection(BaseConnection):
         except ExpiredSignatureError:
             raise JWTExpiredError("JWT token is expired")
 
-        self._token = token
-        self._token_exp = jwt_payload["exp"]
-        self._auth_header = f"bearer {self._token}"
+        token_exp = jwt_payload["exp"]
+        auth_header = f"bearer {token}"
+        with self._token_lock:
+            self._token = token
+            self._token_exp = token_exp
+            self._auth_header = auth_header
 
 
 class JwtSuperuserConnection(BaseConnection):
