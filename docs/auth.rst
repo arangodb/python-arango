@@ -146,7 +146,9 @@ token causes :class:`arango.exceptions.ServerConnectionError`.
 Replace an application-managed token using ``db.conn.set_token(new_token)``.
 This changes the token used by the database wrapper and existing collection
 wrappers sharing its connection. Separate connections created by other
-``client.db()`` calls are unaffected. For both user and superuser connections,
+``client.db()`` calls are unaffected. Token replacement is safe during concurrent
+requests. Requests already in progress may finish using the previous token;
+subsequent requests use the replacement. For both user and superuser connections,
 ``set_token()`` checks expiration locally and raises
 :class:`arango.exceptions.JWTExpiredError` if the replacement has expired.
 
