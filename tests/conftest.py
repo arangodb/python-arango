@@ -68,7 +68,10 @@ def pytest_addoption(parser):
         "--password", action="store", default="passwd", help="ArangoDB password"
     )
     parser.addoption(
-        "--secret", action="store", default="secret", help="ArangoDB JWT secret"
+        "--secret",
+        action="store",
+        default="test-jwt-secret-0123456789abcdef",
+        help="ArangoDB JWT secret",
     )
     parser.addoption(
         "--cluster", action="store_true", help="Run tests in a cluster setup"

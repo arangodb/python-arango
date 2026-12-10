@@ -42,10 +42,11 @@ python -m pytest --cluster --cov=arango --cov-report=html
 ```
 
 Defaults are `127.0.0.1:8529`, user `root`, password `passwd`, and JWT secret
-`secret`, matching the starter configuration. Override them with `--host`,
-`--port`, `--root`, `--password`, and `--secret`. Use a disposable development
-database: tests create and delete databases, users, jobs, and backups. If a
-sandbox blocks localhost access, rerun with the required sandbox permission.
+`test-jwt-secret-0123456789abcdef`, matching the starter configuration. Override
+them with `--host`, `--port`, `--root`, `--password`, and `--secret`. Use a
+disposable development database: tests create and delete databases, users,
+jobs, and backups. If a sandbox blocks localhost access, rerun with the
+required sandbox permission.
 
 For a single server, use `./starter.sh single enterprise "$version"` and omit
 `--cluster`. Import tests can run without ArangoDB:
