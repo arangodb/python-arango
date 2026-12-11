@@ -125,7 +125,7 @@ token causes :class:`arango.exceptions.ServerConnectionError`.
     # Initialize the ArangoDB client.
     client = ArangoClient()
 
-    # Generate the JWT token manually.
+    # Sign the JWT with the server's configured secret.
     now = timegm(datetime.utcnow().utctimetuple())
     token = jwt.encode(
         payload={
@@ -134,7 +134,7 @@ token causes :class:`arango.exceptions.ServerConnectionError`.
             'iss': 'arangodb',
             'server_id': 'client'
         },
-        key='secret',
+        key='test-jwt-secret-0123456789abcdef',
     )
 
     # Connect to "test" database as superuser using the token.
