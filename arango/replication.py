@@ -33,6 +33,7 @@ from arango.request import Request
 from arango.response import Response
 from arango.result import Result
 from arango.typings import Json, Params
+from arango.utils import encode_path_param
 
 
 class Replication(ApiGroup):
@@ -102,9 +103,10 @@ class Replication(ApiGroup):
         :rtype: bool
         :raise arango.exceptions.ReplicationDumpBatchDeleteError: If delete fails.
         """
+        encoded_batch_id = encode_path_param(batch_id)
         request = Request(
             method="delete",
-            endpoint=f"/_api/replication/batch/{batch_id}",
+            endpoint=f"/_api/replication/batch/{encoded_batch_id}",
             deserialize=False,
         )
 
@@ -126,9 +128,10 @@ class Replication(ApiGroup):
         :rtype: bool
         :raise arango.exceptions.ReplicationDumpBatchExtendError: If dump fails.
         """
+        encoded_batch_id = encode_path_param(batch_id)
         request = Request(
             method="put",
-            endpoint=f"/_api/replication/batch/{batch_id}",
+            endpoint=f"/_api/replication/batch/{encoded_batch_id}",
             data={"ttl": ttl},
             deserialize=False,
         )

@@ -107,6 +107,12 @@ response details.
         assert exc.response is None
         assert exc.request is None
 
+Names, IDs and document keys are percent-encoded before they are placed in the
+request path, so pass them as they are, without encoding them first. Values that
+are empty, ``.`` or ``..`` cannot be used in a path. They raise
+:class:`arango.exceptions.DocumentParseError` for document keys and
+:class:`arango.exceptions.PathParameterError` for everything else.
+
 Exceptions
 ==========
 

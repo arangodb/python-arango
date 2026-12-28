@@ -35,6 +35,10 @@ class ArangoClientError(ArangoError):
         self.http_headers = None
 
 
+class PathParameterError(ArangoClientError):
+    """Value cannot be used in a request path."""
+
+
 class ArangoServerError(ArangoError):
     """Base class for errors originating from ArangoDB server.
 

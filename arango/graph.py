@@ -24,7 +24,7 @@ from arango.request import Request
 from arango.response import Response
 from arango.result import Result
 from arango.typings import Json, Jsons
-from arango.utils import get_col_name, get_doc_id
+from arango.utils import encode_path_param, get_col_name, get_doc_id
 
 
 class Graph(ApiGroup):
@@ -75,7 +75,8 @@ class Graph(ApiGroup):
         :rtype: dict
         :raise arango.exceptions.GraphPropertiesError: If retrieval fails.
         """
-        request = Request(method="get", endpoint=f"/_api/gharial/{self._name}")
+        encoded_graph = encode_path_param(self._name)
+        request = Request(method="get", endpoint=f"/_api/gharial/{encoded_graph}")
 
         def response_handler(resp: Response) -> Json:
             if resp.is_success:
@@ -96,9 +97,10 @@ class Graph(ApiGroup):
         :return: True if vertex collection exists, False otherwise.
         :rtype: bool
         """
+        encoded_graph = encode_path_param(self._name)
         request = Request(
             method="get",
-            endpoint=f"/_api/gharial/{self._name}/vertex",
+            endpoint=f"/_api/gharial/{encoded_graph}/vertex",
         )
 
         def response_handler(resp: Response) -> bool:
@@ -115,9 +117,10 @@ class Graph(ApiGroup):
         :rtype: [str]
         :raise arango.exceptions.VertexCollectionListError: If retrieval fails.
         """
+        encoded_graph = encode_path_param(self._name)
         request = Request(
             method="get",
-            endpoint=f"/_api/gharial/{self._name}/vertex",
+            endpoint=f"/_api/gharial/{encoded_graph}/vertex",
         )
 
         def response_handler(resp: Response) -> List[str]:
@@ -155,9 +158,10 @@ class Graph(ApiGroup):
         data: Json = {"collection": name}
         if options is not None:
             data["options"] = options
+        encoded_graph = encode_path_param(self._name)
         request = Request(
             method="post",
-            endpoint=f"/_api/gharial/{self._name}/vertex",
+            endpoint=f"/_api/gharial/{encoded_graph}/vertex",
             data=data,
         )
 
@@ -180,9 +184,11 @@ class Graph(ApiGroup):
         :rtype: bool
         :raise arango.exceptions.VertexCollectionDeleteError: If delete fails.
         """
+        encoded_graph = encode_path_param(self._name)
+        encoded_name = encode_path_param(name)
         request = Request(
             method="delete",
-            endpoint=f"/_api/gharial/{self._name}/vertex/{name}",
+            endpoint=f"/_api/gharial/{encoded_graph}/vertex/{encoded_name}",
             params={"dropCollection": purge},
         )
 
@@ -205,7 +211,8 @@ class Graph(ApiGroup):
         :return: True if edge definition exists, False otherwise.
         :rtype: bool
         """
-        request = Request(method="get", endpoint=f"/_api/gharial/{self._name}")
+        encoded_graph = encode_path_param(self._name)
+        request = Request(method="get", endpoint=f"/_api/gharial/{encoded_graph}")
 
         def response_handler(resp: Response) -> bool:
             if not resp.is_success:
@@ -246,7 +253,8 @@ class Graph(ApiGroup):
         :rtype: [dict]
         :raise arango.exceptions.EdgeDefinitionListError: If retrieval fails.
         """
-        request = Request(method="get", endpoint=f"/_api/gharial/{self._name}")
+        encoded_graph = encode_path_param(self._name)
+        request = Request(method="get", endpoint=f"/_api/gharial/{encoded_graph}")
 
         def response_handler(resp: Response) -> Jsons:
             if not resp.is_success:
@@ -304,9 +312,10 @@ class Graph(ApiGroup):
         if options is not None:
             data["options"] = options
 
+        encoded_graph = encode_path_param(self._name)
         request = Request(
             method="post",
-            endpoint=f"/_api/gharial/{self._name}/edge",
+            endpoint=f"/_api/gharial/{encoded_graph}/edge",
             data=data,
         )
 
@@ -324,9 +333,10 @@ class Graph(ApiGroup):
         :rtype: list
         :raise: arango.exceptions.EdgeCollectionListError: If retrieval fails.
         """
+        encoded_graph = encode_path_param(self._name)
         request = Request(
             method="get",
-            endpoint=f"/_api/gharial/{self._name}/edge",
+            endpoint=f"/_api/gharial/{encoded_graph}/edge",
         )
 
         def response_handler(resp: Response) -> List[str]:
@@ -370,9 +380,11 @@ class Graph(ApiGroup):
         if sync is not None:
             data["waitForSync"] = sync
 
+        encoded_graph = encode_path_param(self._name)
+        encoded_edge_collection = encode_path_param(edge_collection)
         request = Request(
             method="put",
-            endpoint=f"/_api/gharial/{self._name}/edge/{edge_collection}",
+            endpoint=f"/_api/gharial/{encoded_graph}/edge/{encoded_edge_collection}",
             data=data,
         )
 
@@ -407,9 +419,11 @@ class Graph(ApiGroup):
         if sync is not None:
             params["waitForSync"] = sync
 
+        encoded_graph = encode_path_param(self._name)
+        encoded_name = encode_path_param(name)
         request = Request(
             method="delete",
-            endpoint=f"/_api/gharial/{self._name}/edge/{name}",
+            endpoint=f"/_api/gharial/{encoded_graph}/edge/{encoded_name}",
             params=params,
         )
 

@@ -14,6 +14,7 @@ from arango.exceptions import (
 )
 from arango.request import Request
 from arango.response import Response
+from arango.utils import encode_path_param
 
 T = TypeVar("T")
 
@@ -65,7 +66,8 @@ class AsyncJob(Generic[T]):
         :raise arango.exceptions.AsyncJobStatusError: If retrieval fails or
             job is not found.
         """
-        request = Request(method="get", endpoint=f"/_api/job/{self._id}")
+        encoded_id = encode_path_param(self._id)
+        request = Request(method="get", endpoint=f"/_api/job/{encoded_id}")
         resp = self._conn.send_request(request)
 
         if resp.status_code == 204:
@@ -90,7 +92,8 @@ class AsyncJob(Generic[T]):
         :raise arango.exceptions.ArangoError: If the job raised an exception.
         :raise arango.exceptions.AsyncJobResultError: If retrieval fails.
         """
-        request = Request(method="put", endpoint=f"/_api/job/{self._id}")
+        encoded_id = encode_path_param(self._id)
+        request = Request(method="put", endpoint=f"/_api/job/{encoded_id}")
         resp = self._conn.send_request(request)
 
         if "X-Arango-Async-Id" in resp.headers or "x-arango-async-id" in resp.headers:
@@ -117,7 +120,8 @@ class AsyncJob(Generic[T]):
         :rtype: bool
         :raise arango.exceptions.AsyncJobCancelError: If cancel fails.
         """
-        request = Request(method="put", endpoint=f"/_api/job/{self._id}/cancel")
+        encoded_id = encode_path_param(self._id)
+        request = Request(method="put", endpoint=f"/_api/job/{encoded_id}/cancel")
         resp = self._conn.send_request(request)
 
         if resp.status_code == 200:
@@ -140,7 +144,8 @@ class AsyncJob(Generic[T]):
         :rtype: bool
         :raise arango.exceptions.AsyncJobClearError: If delete fails.
         """
-        request = Request(method="delete", endpoint=f"/_api/job/{self._id}")
+        encoded_id = encode_path_param(self._id)
+        request = Request(method="delete", endpoint=f"/_api/job/{encoded_id}")
         resp = self._conn.send_request(request)
 
         if resp.is_success:

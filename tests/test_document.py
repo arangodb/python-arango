@@ -2,6 +2,7 @@ import pytest
 from packaging import version
 
 from arango.exceptions import (
+    ArangoServerError,
     DocumentCountError,
     DocumentDeleteError,
     DocumentGetError,
@@ -2244,3 +2245,47 @@ def test_version_attributes_update_many(col, db_version):
     assert col["test1"]["version"] == 43
     assert col["test2"]["version"] == 42
     assert col["test3"]["version"] == 43
+
+
+def test_document_path_traversal(sys_db):
+    """A crafted key must never reach a document of another collection."""
+    users = sys_db.create_collection(generate_col_name())
+    secrets = sys_db.create_collection(generate_col_name())
+    secrets.insert({"_key": "k1", "val": 1})
+    key = f"../{secrets.name}/k1"
+    doc_id = f"{users.name}/{key}"
+
+    # The server either reports a missing document or refuses the illegal key.
+    for document in [doc_id, {"_key": key}, {"_id": doc_id}]:
+        for func in [users.get, users.has]:
+            try:
+                assert not func(document)
+            except ArangoServerError as err:
+                assert err.http_code in {400, 404}
+        with pytest.raises(DocumentDeleteError):
+            users.delete(document)
+
+    for body in [{"_key": key, "val": 2}, {"_id": doc_id, "val": 2}]:
+        with pytest.raises(DocumentUpdateError):
+            users.update(body)
+        with pytest.raises(DocumentReplaceError):
+            users.replace(body)
+
+    assert secrets.get("k1")["val"] == 1
+    sys_db.delete_collection(users.name)
+    sys_db.delete_collection(secrets.name)
+
+
+def test_document_key_punctuation(col):
+    """Every character permitted in a key must survive the round trip."""
+    key = "a_-:.@()+,=;$!*'%41"
+    col.insert({"_key": key, "val": 1})
+
+    assert col.has(key)
+    assert col.get(f"{col.name}/{key}")["val"] == 1
+    col.update({"_key": key, "val": 2})
+    assert col.get({"_key": key})["val"] == 2
+    col.replace({"_key": key, "val": 3})
+    assert col.get(key)["val"] == 3
+    assert col.delete(key)
+    assert not col.has(key)

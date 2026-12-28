@@ -1,5 +1,6 @@
 __all__ = [
     "suppress_warning",
+    "encode_path_param",
     "get_col_name",
     "get_doc_id",
     "is_none_or_int",
@@ -9,8 +10,13 @@ __all__ = [
 import logging
 from contextlib import contextmanager
 from typing import Any, Iterator, Optional, Sequence, Tuple, Union
+from urllib.parse import quote
 
-from arango.exceptions import DocumentParseError, SortValidationError
+from arango.exceptions import (
+    DocumentParseError,
+    PathParameterError,
+    SortValidationError,
+)
 from arango.typings import Json, Jsons
 
 
@@ -26,6 +32,24 @@ def suppress_warning(logger_name: str) -> Iterator[None]:
     logger.setLevel(logging.CRITICAL)
     yield
     logger.setLevel(original_log_level)
+
+
+def encode_path_param(value: Any) -> str:
+    """Encode a value so that it stays within a single request path segment.
+
+    :param value: Raw value, for example a name or an ID.
+    :type value: Any
+    :return: Percent-encoded value.
+    :rtype: str
+    :raise arango.exceptions.PathParameterError: If value is empty, "." or "..".
+        HTTP clients decode the dots even when they are percent-encoded, and
+        the client or a proxy may then resolve them.
+    """
+    segment = str(value)
+    if segment in ("", ".", ".."):
+        raise PathParameterError(f'bad request path parameter "{segment}"')
+    # Punctuation which is valid in a path segment (RFC 3986) is left as it is.
+    return quote(segment, safe="!$&'()*+,;=:@")
 
 
 def get_col_name(doc: Union[str, Json]) -> str:

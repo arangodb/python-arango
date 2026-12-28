@@ -28,6 +28,7 @@ from arango.request import Request
 from arango.resolver import HostResolver
 from arango.response import Response
 from arango.typings import Fields, Json
+from arango.utils import encode_path_param
 
 Connection = Union["BasicConnection", "JwtConnection", "JwtSuperuserConnection"]
 
@@ -48,7 +49,8 @@ class BaseConnection:
         response_compression: Optional[str] = None,
     ) -> None:
         self._hosts = hosts
-        self._url_prefixes = [f"{host}/_db/{db_name}" for host in hosts]
+        encoded_db_name = encode_path_param(db_name)
+        self._url_prefixes = [f"{host}/_db/{encoded_db_name}" for host in hosts]
         self._host_resolver = host_resolver
         self._sessions = sessions
         self._db_name = db_name
