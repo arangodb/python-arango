@@ -34,6 +34,7 @@ from arango.request import Request
 from arango.response import Response
 from arango.result import Result
 from arango.typings import Json, Jsons, Params
+from arango.utils import encode_path_param
 
 
 class Foxx(ApiGroup):
@@ -845,9 +846,10 @@ class Foxx(ApiGroup):
         :rtype: Any
         :raise arango.exceptions.FoxxScriptRunError: If script fails.
         """
+        encoded_name = encode_path_param(name)
         request = Request(
             method="post",
-            endpoint=f"/_api/foxx/scripts/{name}",
+            endpoint=f"/_api/foxx/scripts/{encoded_name}",
             params={"mount": mount},
             data=arg,
         )

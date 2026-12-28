@@ -38,6 +38,7 @@ from arango.request import Request
 from arango.response import Response
 from arango.result import Result
 from arango.typings import DataTypes, Json, Jsons
+from arango.utils import encode_path_param
 
 
 class AQLQueryCache(ApiGroup):
@@ -501,7 +502,8 @@ class AQL(ApiGroup):
         :rtype: bool
         :raise arango.exceptions.AQLQueryKillError: If the send fails.
         """
-        request = Request(method="delete", endpoint=f"/_api/query/{query_id}")
+        encoded_query_id = encode_path_param(query_id)
+        request = Request(method="delete", endpoint=f"/_api/query/{encoded_query_id}")
 
         def response_handler(resp: Response) -> bool:
             if not resp.is_success:
@@ -724,9 +726,10 @@ class AQL(ApiGroup):
         :rtype: dict | bool
         :raise arango.exceptions.AQLFunctionDeleteError: If delete fails.
         """
+        encoded_name = encode_path_param(name)
         request = Request(
             method="delete",
-            endpoint=f"/_api/aqlfunction/{name}",
+            endpoint=f"/_api/aqlfunction/{encoded_name}",
             params={"group": group},
         )
 

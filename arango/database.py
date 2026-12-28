@@ -122,7 +122,7 @@ from arango.request import Request
 from arango.response import Response
 from arango.result import Result
 from arango.typings import Json, Jsons, Params
-from arango.utils import get_col_name
+from arango.utils import encode_path_param, get_col_name
 from arango.wal import WAL
 
 
@@ -1222,9 +1222,10 @@ class Database(ApiGroup):
             "valid_until": valid_until,
         }
 
+        encoded_user = encode_path_param(user)
         request = Request(
             method="post",
-            endpoint=f"/_api/token/{user}",
+            endpoint=f"/_api/token/{encoded_user}",
             data=data,
         )
 
@@ -1246,9 +1247,11 @@ class Database(ApiGroup):
 
         :raise arango.exceptions.AccessTokenDeleteError: If the operation fails.
         """
+        encoded_user = encode_path_param(user)
+        encoded_token_id = encode_path_param(token_id)
         request = Request(
             method="delete",
-            endpoint=f"/_api/token/{user}/{token_id}",
+            endpoint=f"/_api/token/{encoded_user}/{encoded_token_id}",
         )
 
         def response_handler(resp: Response) -> None:
@@ -1268,7 +1271,8 @@ class Database(ApiGroup):
 
         :raise arango.exceptions.AccessTokenListError: If the operation fails.
         """
-        request = Request(method="get", endpoint=f"/_api/token/{user}")
+        encoded_user = encode_path_param(user)
+        request = Request(method="get", endpoint=f"/_api/token/{encoded_user}")
 
         def response_handler(resp: Response) -> Jsons:
             if not resp.is_success:
@@ -1528,7 +1532,8 @@ class Database(ApiGroup):
         :rtype: bool
         :raise arango.exceptions.DatabaseDeleteError: If delete fails.
         """
-        request = Request(method="delete", endpoint=f"/_api/database/{name}")
+        encoded_name = encode_path_param(name)
+        request = Request(method="delete", endpoint=f"/_api/database/{encoded_name}")
 
         def response_handler(resp: Response) -> bool:
             if resp.error_code == 1228 and ignore_missing:
@@ -1775,8 +1780,11 @@ class Database(ApiGroup):
         if system is not None:
             params["isSystem"] = system
 
+        encoded_name = encode_path_param(name)
         request = Request(
-            method="delete", endpoint=f"/_api/collection/{name}", params=params
+            method="delete",
+            endpoint=f"/_api/collection/{encoded_name}",
+            params=params,
         )
 
         def response_handler(resp: Response) -> bool:
@@ -1827,7 +1835,8 @@ class Database(ApiGroup):
         :return: True if graph exists, False otherwise.
         :rtype: bool
         """
-        request = Request(method="get", endpoint=f"/_api/gharial/{name}")
+        encoded_name = encode_path_param(name)
+        request = Request(method="get", endpoint=f"/_api/gharial/{encoded_name}")
 
         def response_handler(resp: Response) -> bool:
             if resp.is_success:
@@ -2023,8 +2032,11 @@ class Database(ApiGroup):
         if drop_collections is not None:
             params["dropCollections"] = drop_collections
 
+        encoded_name = encode_path_param(name)
         request = Request(
-            method="delete", endpoint=f"/_api/gharial/{name}", params=params
+            method="delete",
+            endpoint=f"/_api/gharial/{encoded_name}",
+            params=params,
         )
 
         def response_handler(resp: Response) -> bool:
@@ -2326,7 +2338,8 @@ class Database(ApiGroup):
         :rtype: dict
         :raise arango.exceptions.TaskGetError: If retrieval fails.
         """
-        request = Request(method="get", endpoint=f"/_api/tasks/{task_id}")
+        encoded_task_id = encode_path_param(task_id)
+        request = Request(method="get", endpoint=f"/_api/tasks/{encoded_task_id}")
 
         def response_handler(resp: Response) -> Json:
             if resp.is_success:
@@ -2376,10 +2389,11 @@ class Database(ApiGroup):
         if offset is not None:
             data["offset"] = offset
 
-        if task_id is None:
-            task_id = ""
+        endpoint = "/_api/tasks/"
+        if task_id is not None:
+            endpoint += encode_path_param(task_id)
 
-        request = Request(method="post", endpoint=f"/_api/tasks/{task_id}", data=data)
+        request = Request(method="post", endpoint=endpoint, data=data)
 
         def response_handler(resp: Response) -> Json:
             if resp.is_success:
@@ -2402,7 +2416,8 @@ class Database(ApiGroup):
         :rtype: bool
         :raise arango.exceptions.TaskDeleteError: If delete fails.
         """
-        request = Request(method="delete", endpoint=f"/_api/tasks/{task_id}")
+        encoded_task_id = encode_path_param(task_id)
+        request = Request(method="delete", endpoint=f"/_api/tasks/{encoded_task_id}")
 
         def response_handler(resp: Response) -> bool:
             if resp.error_code == 1852 and ignore_missing:
@@ -2466,7 +2481,8 @@ class Database(ApiGroup):
         :rtype: dict
         :raise arango.exceptions.UserGetError: If retrieval fails.
         """
-        request = Request(method="get", endpoint=f"/_api/user/{username}")
+        encoded_username = encode_path_param(username)
+        request = Request(method="get", endpoint=f"/_api/user/{encoded_username}")
 
         def response_handler(resp: Response) -> Json:
             if not resp.is_success:
@@ -2546,9 +2562,10 @@ class Database(ApiGroup):
         if extra is not None:
             data["extra"] = extra
 
+        encoded_username = encode_path_param(username)
         request = Request(
             method="patch",
-            endpoint=f"/_api/user/{username}",
+            endpoint=f"/_api/user/{encoded_username}",
             data=data,
         )
 
@@ -2590,7 +2607,12 @@ class Database(ApiGroup):
         if extra is not None:
             data["extra"] = extra
 
-        request = Request(method="put", endpoint=f"/_api/user/{username}", data=data)
+        encoded_username = encode_path_param(username)
+        request = Request(
+            method="put",
+            endpoint=f"/_api/user/{encoded_username}",
+            data=data,
+        )
 
         def response_handler(resp: Response) -> Json:
             if resp.is_success:
@@ -2615,7 +2637,8 @@ class Database(ApiGroup):
         :rtype: bool
         :raise arango.exceptions.UserDeleteError: If delete fails.
         """
-        request = Request(method="delete", endpoint=f"/_api/user/{username}")
+        encoded_username = encode_path_param(username)
+        request = Request(method="delete", endpoint=f"/_api/user/{encoded_username}")
 
         def response_handler(resp: Response) -> bool:
             if resp.is_success:
@@ -2639,9 +2662,10 @@ class Database(ApiGroup):
         :rtype: dict
         :raise arango.exceptions.PermissionListError: If retrieval fails.
         """
+        encoded_username = encode_path_param(username)
         request = Request(
             method="get",
-            endpoint=f"/_api/user/{username}/database",
+            endpoint=f"/_api/user/{encoded_username}/database",
             params={"full": True},
         )
 
@@ -2668,9 +2692,12 @@ class Database(ApiGroup):
         :rtype: str
         :raise arango.exceptions.PermissionGetError: If retrieval fails.
         """
-        endpoint = f"/_api/user/{username}/database/{database}"
+        encoded_username = encode_path_param(username)
+        encoded_database = encode_path_param(database)
+        endpoint = f"/_api/user/{encoded_username}/database/{encoded_database}"
         if collection is not None:
-            endpoint += "/" + collection
+            encoded_collection = encode_path_param(collection)
+            endpoint += f"/{encoded_collection}"
         request = Request(method="get", endpoint=endpoint)
 
         def response_handler(resp: Response) -> str:
@@ -2702,9 +2729,12 @@ class Database(ApiGroup):
         :rtype: bool
         :raise arango.exceptions.PermissionUpdateError: If update fails.
         """
-        endpoint = f"/_api/user/{username}/database/{database}"
+        encoded_username = encode_path_param(username)
+        encoded_database = encode_path_param(database)
+        endpoint = f"/_api/user/{encoded_username}/database/{encoded_database}"
         if collection is not None:
-            endpoint += "/" + collection
+            encoded_collection = encode_path_param(collection)
+            endpoint += f"/{encoded_collection}"
 
         request = Request(method="put", endpoint=endpoint, data={"grant": permission})
 
@@ -2730,9 +2760,12 @@ class Database(ApiGroup):
         :rtype: bool
         :raise arango.exceptions.PermissionRestError: If reset fails.
         """
-        endpoint = f"/_api/user/{username}/database/{database}"
+        encoded_username = encode_path_param(username)
+        encoded_database = encode_path_param(database)
+        endpoint = f"/_api/user/{encoded_username}/database/{encoded_database}"
         if collection is not None:
-            endpoint += "/" + collection
+            encoded_collection = encode_path_param(collection)
+            endpoint += f"/{encoded_collection}"
 
         request = Request(method="delete", endpoint=endpoint)
 
@@ -2762,7 +2795,12 @@ class Database(ApiGroup):
         if count is not None:
             params["count"] = count
 
-        request = Request(method="get", endpoint=f"/_api/job/{status}", params=params)
+        encoded_status = encode_path_param(status)
+        request = Request(
+            method="get",
+            endpoint=f"/_api/job/{encoded_status}",
+            params=params,
+        )
 
         def response_handler(resp: Response) -> List[str]:
             if resp.is_success:
@@ -2828,7 +2866,10 @@ class Database(ApiGroup):
         :rtype: dict
         :raise arango.exceptions.ViewGetError: If retrieval fails.
         """
-        request = Request(method="get", endpoint=f"/_api/view/{name}/properties")
+        encoded_name = encode_path_param(name)
+        request = Request(
+            method="get", endpoint=f"/_api/view/{encoded_name}/properties"
+        )
 
         def response_handler(resp: Response) -> Json:
             if resp.is_success:
@@ -2844,7 +2885,8 @@ class Database(ApiGroup):
         :rtype: dict
         :raise arango.exceptions.ViewGetError: If retrieval fails.
         """
-        request = Request(method="get", endpoint=f"/_api/view/{name}")
+        encoded_name = encode_path_param(name)
+        request = Request(method="get", endpoint=f"/_api/view/{encoded_name}")
 
         def response_handler(resp: Response) -> Json:
             if resp.is_success:
@@ -2895,9 +2937,10 @@ class Database(ApiGroup):
         :rtype: dict
         :raise arango.exceptions.ViewUpdateError: If update fails.
         """
+        encoded_name = encode_path_param(name)
         request = Request(
             method="patch",
-            endpoint=f"/_api/view/{name}/properties",
+            endpoint=f"/_api/view/{encoded_name}/properties",
             data=properties,
         )
 
@@ -2920,9 +2963,10 @@ class Database(ApiGroup):
         :rtype: dict
         :raise arango.exceptions.ViewReplaceError: If replace fails.
         """
+        encoded_name = encode_path_param(name)
         request = Request(
             method="put",
-            endpoint=f"/_api/view/{name}/properties",
+            endpoint=f"/_api/view/{encoded_name}/properties",
             data=properties,
         )
 
@@ -2945,7 +2989,8 @@ class Database(ApiGroup):
         :rtype: bool
         :raise arango.exceptions.ViewDeleteError: If delete fails.
         """
-        request = Request(method="delete", endpoint=f"/_api/view/{name}")
+        encoded_name = encode_path_param(name)
+        request = Request(method="delete", endpoint=f"/_api/view/{encoded_name}")
 
         def response_handler(resp: Response) -> bool:
             if resp.error_code == 1203 and ignore_missing:
@@ -2967,9 +3012,10 @@ class Database(ApiGroup):
         :rtype: bool
         :raise arango.exceptions.ViewRenameError: If delete fails.
         """
+        encoded_name = encode_path_param(name)
         request = Request(
             method="put",
-            endpoint=f"/_api/view/{name}/rename",
+            endpoint=f"/_api/view/{encoded_name}/rename",
             data={"name": new_name},
         )
 
@@ -3024,9 +3070,10 @@ class Database(ApiGroup):
         :rtype: dict
         :raise arango.exceptions.ViewUpdateError: If update fails.
         """
+        encoded_name = encode_path_param(name)
         request = Request(
             method="patch",
-            endpoint=f"/_api/view/{name}/properties#ArangoSearch",
+            endpoint=f"/_api/view/{encoded_name}/properties#ArangoSearch",
             data=properties,
         )
 
@@ -3049,9 +3096,10 @@ class Database(ApiGroup):
         :rtype: dict
         :raise arango.exceptions.ViewReplaceError: If replace fails.
         """
+        encoded_name = encode_path_param(name)
         request = Request(
             method="put",
-            endpoint=f"/_api/view/{name}/properties#ArangoSearch",
+            endpoint=f"/_api/view/{encoded_name}/properties#ArangoSearch",
             data=properties,
         )
 
@@ -3092,7 +3140,8 @@ class Database(ApiGroup):
         :rtype: dict
         :raise arango.exceptions.AnalyzerGetError: If retrieval fails.
         """
-        request = Request(method="get", endpoint=f"/_api/analyzer/{name}")
+        encoded_name = encode_path_param(name)
+        request = Request(method="get", endpoint=f"/_api/analyzer/{encoded_name}")
 
         def response_handler(resp: Response) -> Json:
             if resp.is_success:
@@ -3156,9 +3205,10 @@ class Database(ApiGroup):
         :rtype: bool
         :raise arango.exceptions.AnalyzerDeleteError: If delete fails.
         """
+        encoded_name = encode_path_param(name)
         request = Request(
             method="delete",
-            endpoint=f"/_api/analyzer/{name}",
+            endpoint=f"/_api/analyzer/{encoded_name}",
             params={"force": force},
         )
 

@@ -13,6 +13,7 @@ from arango.exceptions import (
 )
 from arango.request import Request
 from arango.typings import Json
+from arango.utils import encode_path_param
 
 
 class Cursor:
@@ -309,9 +310,11 @@ class Cursor:
         if self._id is None:
             raise CursorStateError("cursor ID not set")
 
-        endpoint = f"/_api/{self._type}/{self._id}"
-        if self._allow_retry and self._next_batch_id is not None:
-            endpoint += f"/{self._next_batch_id}"  # pragma: no cover
+        encoded_id = encode_path_param(self._id)
+        endpoint = f"/_api/{self._type}/{encoded_id}"
+        if self._allow_retry and self._next_batch_id is not None:  # pragma: no cover
+            encoded_batch_id = encode_path_param(self._next_batch_id)
+            endpoint += f"/{encoded_batch_id}"
 
         request = Request(method="post", endpoint=endpoint)
         resp = self._conn.send_request(request)
@@ -335,7 +338,11 @@ class Cursor:
         """
         if self._id is None:
             return None
-        request = Request(method="delete", endpoint=f"/_api/{self._type}/{self._id}")
+        encoded_id = encode_path_param(self._id)
+        request = Request(
+            method="delete",
+            endpoint=f"/_api/{self._type}/{encoded_id}",
+        )
         resp = self._conn.send_request(request)
         if resp.is_success:
             return True

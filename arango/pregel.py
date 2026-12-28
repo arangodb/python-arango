@@ -13,6 +13,7 @@ from arango.request import Request
 from arango.response import Response
 from arango.result import Result
 from arango.typings import Json
+from arango.utils import encode_path_param
 
 
 class Pregel(ApiGroup):
@@ -30,7 +31,10 @@ class Pregel(ApiGroup):
         :rtype: dict
         :raise arango.exceptions.PregelJobGetError: If retrieval fails.
         """
-        request = Request(method="get", endpoint=f"/_api/control_pregel/{job_id}")
+        encoded_job_id = encode_path_param(job_id)
+        request = Request(
+            method="get", endpoint=f"/_api/control_pregel/{encoded_job_id}"
+        )
 
         def response_handler(resp: Response) -> Json:
             if resp.is_success:
@@ -125,7 +129,11 @@ class Pregel(ApiGroup):
         :rtype: bool
         :raise arango.exceptions.PregelJobDeleteError: If delete fails.
         """
-        request = Request(method="delete", endpoint=f"/_api/control_pregel/{job_id}")
+        encoded_job_id = encode_path_param(job_id)
+        request = Request(
+            method="delete",
+            endpoint=f"/_api/control_pregel/{encoded_job_id}",
+        )
 
         def response_handler(resp: Response) -> bool:
             if resp.is_success:

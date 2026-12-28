@@ -27,6 +27,7 @@ from arango.job import AsyncJob, BatchJob
 from arango.request import Request
 from arango.response import Response
 from arango.typings import Fields, Json
+from arango.utils import encode_path_param
 
 ApiExecutor = Union[
     "DefaultApiExecutor",
@@ -351,9 +352,10 @@ class TransactionApiExecutor:
         :rtype: str
         :raise arango.exceptions.TransactionStatusError: If retrieval fails.
         """
+        encoded_id = encode_path_param(self._id)
         request = Request(
             method="get",
-            endpoint=f"/_api/transaction/{self._id}",
+            endpoint=f"/_api/transaction/{encoded_id}",
         )
         resp = self._conn.send_request(request)
 
@@ -368,9 +370,10 @@ class TransactionApiExecutor:
         :rtype: bool
         :raise arango.exceptions.TransactionCommitError: If commit fails.
         """
+        encoded_id = encode_path_param(self._id)
         request = Request(
             method="put",
-            endpoint=f"/_api/transaction/{self._id}",
+            endpoint=f"/_api/transaction/{encoded_id}",
         )
         resp = self._conn.send_request(request)
 
@@ -385,9 +388,10 @@ class TransactionApiExecutor:
         :rtype: bool
         :raise arango.exceptions.TransactionAbortError: If abort fails.
         """
+        encoded_id = encode_path_param(self._id)
         request = Request(
             method="delete",
-            endpoint=f"/_api/transaction/{self._id}",
+            endpoint=f"/_api/transaction/{encoded_id}",
         )
         resp = self._conn.send_request(request)
 

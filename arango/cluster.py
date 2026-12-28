@@ -22,6 +22,7 @@ from arango.request import Request
 from arango.response import Response
 from arango.result import Result
 from arango.typings import Json
+from arango.utils import encode_path_param
 
 
 class Cluster(ApiGroup):  # pragma: no cover
@@ -177,9 +178,10 @@ class Cluster(ApiGroup):  # pragma: no cover
         :rtype: dict
         :raise arango.exceptions.ClusterMaintenanceModeError: If retrieval fails.
         """
+        encoded_server_id = encode_path_param(server_id)
         request = Request(
             method="get",
-            endpoint=f"/_admin/cluster/maintenance/{server_id}",
+            endpoint=f"/_admin/cluster/maintenance/{encoded_server_id}",
         )
 
         def response_handler(resp: Response) -> Json:
@@ -206,9 +208,10 @@ class Cluster(ApiGroup):  # pragma: no cover
         :rtype: dict
         :raise arango.exceptions.ClusterMaintenanceModeError: If toggle fails.
         """
+        encoded_server_id = encode_path_param(server_id)
         request = Request(
             method="put",
-            endpoint=f"/_admin/cluster/maintenance/{server_id}",
+            endpoint=f"/_admin/cluster/maintenance/{encoded_server_id}",
             data={"mode": mode, "timeout": timeout},
         )
 

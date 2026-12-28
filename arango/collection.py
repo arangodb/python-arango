@@ -41,6 +41,7 @@ from arango.exceptions import (
     IndexListError,
     IndexLoadError,
     IndexMissingError,
+    PathParameterError,
 )
 from arango.executor import ApiExecutor
 from arango.formatter import format_collection, format_edge, format_index, format_vertex
@@ -51,6 +52,7 @@ from arango.typings import Fields, Headers, Json, Jsons, Params
 from arango.utils import (
     build_filter_conditions,
     build_sort_expression,
+    encode_path_param,
     get_batches,
     get_doc_id,
     is_none_or_bool,
@@ -135,6 +137,22 @@ class Collection(ApiGroup):
                 return self._id_prefix + key
         except KeyError:
             raise DocumentParseError('field "_key" or "_id" required')
+
+    def _encode_id(self, doc_id: str) -> str:
+        """Encode the document ID for use in a request path.
+
+        :param doc_id: Verified document ID.
+        :type doc_id: str
+        :return: Document ID with collection name and key percent-encoded.
+        :rtype: str
+        :raise arango.exceptions.DocumentParseError: On bad document key.
+        """
+        name = encode_path_param(self.name)
+        try:
+            key = encode_path_param(doc_id[len(self._id_prefix) :])
+        except PathParameterError:
+            raise DocumentParseError(f'bad document key in document ID "{doc_id}"')
+        return f"{name}/{key}"
 
     def _prep_from_body(self, document: Json, check_rev: bool) -> Tuple[str, Headers]:
         """Prepare document ID and request headers.
@@ -232,9 +250,10 @@ class Collection(ApiGroup):
         :rtype: bool
         :raise arango.exceptions.CollectionRecalculateCountError: If operation fails.
         """
+        encoded_name = encode_path_param(self.name)
         request = Request(
             method="put",
-            endpoint=f"/_api/collection/{self.name}/recalculateCount",
+            endpoint=f"/_api/collection/{encoded_name}/recalculateCount",
         )
 
         def response_handler(resp: Response) -> bool:
@@ -253,9 +272,10 @@ class Collection(ApiGroup):
         :return: Shard ID
         :rtype: str
         """
+        encoded_name = encode_path_param(self.name)
         request = Request(
             method="put",
-            endpoint=f"/_api/collection/{self.name}/responsibleShard",
+            endpoint=f"/_api/collection/{encoded_name}/responsibleShard",
             data=document,
             read=self.name,
         )
@@ -280,9 +300,10 @@ class Collection(ApiGroup):
         :rtype: bool
         :raise arango.exceptions.CollectionRenameError: If rename fails.
         """
+        encoded_name = encode_path_param(self.name)
         request = Request(
             method="put",
-            endpoint=f"/_api/collection/{self.name}/rename",
+            endpoint=f"/_api/collection/{encoded_name}/rename",
             data={"name": new_name},
         )
 
@@ -302,9 +323,10 @@ class Collection(ApiGroup):
         :rtype: dict
         :raise arango.exceptions.CollectionPropertiesError: If retrieval fails.
         """
+        encoded_name = encode_path_param(self.name)
         request = Request(
             method="get",
-            endpoint=f"/_api/collection/{self.name}/properties",
+            endpoint=f"/_api/collection/{encoded_name}/properties",
             read=self.name,
         )
 
@@ -326,9 +348,10 @@ class Collection(ApiGroup):
         :rtype: dict
         :raise arango.exceptions.CollectionShardsError: If retrieval fails.
         """
+        encoded_name = encode_path_param(self.name)
         request = Request(
             method="get",
-            endpoint=f"/_api/collection/{self.name}/shards",
+            endpoint=f"/_api/collection/{encoded_name}/shards",
             params={"details": details},
             read=self.name,
         )
@@ -347,9 +370,10 @@ class Collection(ApiGroup):
         :rtype: dict
         :raise arango.exceptions.CollectionInformationError: If retrieval fails.
         """
+        encoded_name = encode_path_param(self.name)
         request = Request(
             method="get",
-            endpoint=f"/_api/collection/{self.name}",
+            endpoint=f"/_api/collection/{encoded_name}",
             read=self.name,
         )
 
@@ -410,9 +434,10 @@ class Collection(ApiGroup):
         if computed_values is not None:
             data["computedValues"] = computed_values
 
+        encoded_name = encode_path_param(self.name)
         request = Request(
             method="put",
-            endpoint=f"/_api/collection/{self.name}/properties",
+            endpoint=f"/_api/collection/{encoded_name}/properties",
             data=data,
         )
 
@@ -430,9 +455,10 @@ class Collection(ApiGroup):
         :rtype: dict
         :raise arango.exceptions.CollectionStatisticsError: If retrieval fails.
         """
+        encoded_name = encode_path_param(self.name)
         request = Request(
             method="get",
-            endpoint=f"/_api/collection/{self.name}/figures",
+            endpoint=f"/_api/collection/{encoded_name}/figures",
             read=self.name,
         )
 
@@ -470,9 +496,10 @@ class Collection(ApiGroup):
         :rtype: str
         :raise arango.exceptions.CollectionRevisionError: If retrieval fails.
         """
+        encoded_name = encode_path_param(self.name)
         request = Request(
             method="get",
-            endpoint=f"/_api/collection/{self.name}/revision",
+            endpoint=f"/_api/collection/{encoded_name}/revision",
             read=self.name,
         )
 
@@ -494,9 +521,10 @@ class Collection(ApiGroup):
         :rtype: str
         :raise arango.exceptions.CollectionChecksumError: If retrieval fails.
         """
+        encoded_name = encode_path_param(self.name)
         request = Request(
             method="get",
-            endpoint=f"/_api/collection/{self.name}/checksum",
+            endpoint=f"/_api/collection/{encoded_name}/checksum",
             params={"withRevision": with_rev, "withData": with_data},
         )
 
@@ -524,9 +552,10 @@ class Collection(ApiGroup):
         :rtype: dict
         :raise arango.exceptions.CollectionCompactError: If retrieval fails.
         """
+        encoded_name = encode_path_param(self.name)
         request = Request(
             method="put",
-            endpoint=f"/_api/collection/{self.name}/compact",
+            endpoint=f"/_api/collection/{encoded_name}/compact",
         )
 
         def response_handler(resp: Response) -> Json:
@@ -551,7 +580,11 @@ class Collection(ApiGroup):
         m = "The load function is deprecated from version 3.8.0 onwards and is a no-op from version 3.9.0 onwards."  # noqa: E501
         warn(m, DeprecationWarning, stacklevel=2)
 
-        request = Request(method="put", endpoint=f"/_api/collection/{self.name}/load")
+        encoded_name = encode_path_param(self.name)
+        request = Request(
+            method="put",
+            endpoint=f"/_api/collection/{encoded_name}/load",
+        )
 
         def response_handler(resp: Response) -> bool:
             if not resp.is_success:
@@ -575,7 +608,11 @@ class Collection(ApiGroup):
         m = "The unload function is deprecated from version 3.8.0 onwards and is a no-op from version 3.9.0 onwards."  # noqa: E501
         warn(m, DeprecationWarning, stacklevel=2)
 
-        request = Request(method="put", endpoint=f"/_api/collection/{self.name}/unload")
+        encoded_name = encode_path_param(self.name)
+        request = Request(
+            method="put",
+            endpoint=f"/_api/collection/{encoded_name}/unload",
+        )
 
         def response_handler(resp: Response) -> bool:
             if not resp.is_success:
@@ -605,9 +642,10 @@ class Collection(ApiGroup):
         if compact is not None:
             params["compact"] = compact
 
+        encoded_name = encode_path_param(self.name)
         request = Request(
             method="put",
-            endpoint=f"/_api/collection/{self.name}/truncate",
+            endpoint=f"/_api/collection/{encoded_name}/truncate",
             params=params,
         )
 
@@ -625,7 +663,11 @@ class Collection(ApiGroup):
         :rtype: int
         :raise arango.exceptions.DocumentCountError: If retrieval fails.
         """
-        request = Request(method="get", endpoint=f"/_api/collection/{self.name}/count")
+        encoded_name = encode_path_param(self.name)
+        request = Request(
+            method="get",
+            endpoint=f"/_api/collection/{encoded_name}/count",
+        )
 
         def response_handler(resp: Response) -> int:
             if resp.is_success:
@@ -665,9 +707,10 @@ class Collection(ApiGroup):
         if allow_dirty_read:
             headers["x-arango-allow-dirty-read"] = "true"
 
+        encoded_handle = self._encode_id(handle)
         request = Request(
             method="head",
-            endpoint=f"/_api/document/{handle}",
+            endpoint=f"/_api/document/{encoded_handle}",
             headers=headers,
             read=self.name,
         )
@@ -1224,9 +1267,10 @@ class Collection(ApiGroup):
 
         params: Params = {"onlyget": True}
 
+        encoded_name = encode_path_param(self.name)
         request = Request(
             method="put",
-            endpoint=f"/_api/document/{self.name}",
+            endpoint=f"/_api/document/{encoded_name}",
             params=params,
             data=handles,
             read=self.name,
@@ -1316,9 +1360,11 @@ class Collection(ApiGroup):
         :rtype: dict
         :raise arango.exceptions.IndexGetError: If retrieval fails.
         """
+        encoded_name = encode_path_param(self.name)
+        encoded_id = encode_path_param(id)
         request = Request(
             method="get",
-            endpoint=f"/_api/index/{self.name}/{id}",
+            endpoint=f"/_api/index/{encoded_name}/{encoded_id}",
         )
 
         def response_handler(resp: Response) -> Json:
@@ -1607,8 +1653,11 @@ class Collection(ApiGroup):
         :rtype: bool
         :raise arango.exceptions.IndexDeleteError: If delete fails.
         """
+        encoded_name = encode_path_param(self.name)
+        encoded_index_id = encode_path_param(index_id)
         request = Request(
-            method="delete", endpoint=f"/_api/index/{self.name}/{index_id}"
+            method="delete",
+            endpoint=f"/_api/index/{encoded_name}/{encoded_index_id}",
         )
 
         def response_handler(resp: Response) -> bool:
@@ -1627,9 +1676,10 @@ class Collection(ApiGroup):
         :rtype: bool
         :raise arango.exceptions.IndexLoadError: If operation fails.
         """
+        encoded_name = encode_path_param(self.name)
         request = Request(
             method="put",
-            endpoint=f"/_api/collection/{self.name}/loadIndexesIntoMemory",
+            endpoint=f"/_api/collection/{encoded_name}/loadIndexesIntoMemory",
         )
 
         def response_handler(resp: Response) -> bool:
@@ -1738,9 +1788,10 @@ class Collection(ApiGroup):
         if refill_index_caches is not None:
             params["refillIndexCaches"] = refill_index_caches
 
+        encoded_name = encode_path_param(self.name)
         request = Request(
             method="post",
-            endpoint=f"/_api/document/{self.name}",
+            endpoint=f"/_api/document/{encoded_name}",
             data=documents,
             params=params,
         )
@@ -1857,9 +1908,10 @@ class Collection(ApiGroup):
 
         documents = [self._ensure_key_in_body(doc) for doc in documents]
 
+        encoded_name = encode_path_param(self.name)
         request = Request(
             method="patch",
-            endpoint=f"/_api/document/{self.name}",
+            endpoint=f"/_api/document/{encoded_name}",
             data=documents,
             params=params,
             write=self.name,
@@ -2040,9 +2092,10 @@ class Collection(ApiGroup):
 
         documents = [self._ensure_key_in_body(doc) for doc in documents]
 
+        encoded_name = encode_path_param(self.name)
         request = Request(
             method="put",
-            endpoint=f"/_api/document/{self.name}",
+            endpoint=f"/_api/document/{encoded_name}",
             params=params,
             data=documents,
             write=self.name,
@@ -2205,9 +2258,10 @@ class Collection(ApiGroup):
             for doc in documents
         ]
 
+        encoded_name = encode_path_param(self.name)
         request = Request(
             method="delete",
-            endpoint=f"/_api/document/{self.name}",
+            endpoint=f"/_api/document/{encoded_name}",
             params=params,
             data=documents,
             write=self.name,
@@ -2459,9 +2513,10 @@ class StandardCollection(Collection):
         if allow_dirty_read:
             headers["x-arango-allow-dirty-read"] = "true"
 
+        encoded_handle = self._encode_id(handle)
         request = Request(
             method="get",
-            endpoint=f"/_api/document/{handle}",
+            endpoint=f"/_api/document/{encoded_handle}",
             headers=headers,
             read=self.name,
         )
@@ -2562,9 +2617,10 @@ class StandardCollection(Collection):
         if refill_index_caches is not None:
             params["refillIndexCaches"] = refill_index_caches
 
+        encoded_name = encode_path_param(self.name)
         request = Request(
             method="post",
-            endpoint=f"/_api/document/{self.name}",
+            endpoint=f"/_api/document/{encoded_name}",
             data=document,
             params=params,
             write=self.name,
@@ -2653,9 +2709,10 @@ class StandardCollection(Collection):
         if refill_index_caches is not None:
             params["refillIndexCaches"] = refill_index_caches
 
+        encoded_doc_id = self._encode_id(self._extract_id(document))
         request = Request(
             method="patch",
-            endpoint=f"/_api/document/{self._extract_id(document)}",
+            endpoint=f"/_api/document/{encoded_doc_id}",
             data=document,
             params=params,
             write=self.name,
@@ -2736,9 +2793,10 @@ class StandardCollection(Collection):
         if refill_index_caches is not None:
             params["refillIndexCaches"] = refill_index_caches
 
+        encoded_doc_id = self._encode_id(self._extract_id(document))
         request = Request(
             method="put",
-            endpoint=f"/_api/document/{self._extract_id(document)}",
+            endpoint=f"/_api/document/{encoded_doc_id}",
             params=params,
             data=document,
             write=self.name,
@@ -2821,9 +2879,10 @@ class StandardCollection(Collection):
         if refill_index_caches is not None:
             params["refillIndexCaches"] = refill_index_caches
 
+        encoded_handle = self._encode_id(handle)
         request = Request(
             method="delete",
-            endpoint=f"/_api/document/{handle}",
+            endpoint=f"/_api/document/{encoded_handle}",
             params=params,
             headers=headers,
             write=self.name,
@@ -2895,9 +2954,11 @@ class VertexCollection(Collection):
         """
         handle, body, headers = self._prep_from_doc(vertex, rev, check_rev)
 
+        encoded_graph = encode_path_param(self._graph)
+        encoded_handle = self._encode_id(handle)
         request = Request(
             method="get",
-            endpoint=f"/_api/gharial/{self._graph}/vertex/{handle}",
+            endpoint=f"/_api/gharial/{encoded_graph}/vertex/{encoded_handle}",
             headers=headers,
             read=self.name,
         )
@@ -2941,9 +3002,11 @@ class VertexCollection(Collection):
         if sync is not None:
             params["waitForSync"] = sync
 
+        encoded_graph = encode_path_param(self._graph)
+        encoded_name = encode_path_param(self.name)
         request = Request(
             method="post",
-            endpoint=f"/_api/gharial/{self._graph}/vertex/{self.name}",
+            endpoint=f"/_api/gharial/{encoded_graph}/vertex/{encoded_name}",
             data=vertex,
             params=params,
             write=self.name,
@@ -3000,9 +3063,11 @@ class VertexCollection(Collection):
         if sync is not None:
             params["waitForSync"] = sync
 
+        encoded_graph = encode_path_param(self._graph)
+        encoded_vertex_id = self._encode_id(vertex_id)
         request = Request(
             method="patch",
-            endpoint=f"/_api/gharial/{self._graph}/vertex/{vertex_id}",
+            endpoint=f"/_api/gharial/{encoded_graph}/vertex/{encoded_vertex_id}",
             headers=headers,
             params=params,
             data=vertex,
@@ -3056,9 +3121,11 @@ class VertexCollection(Collection):
         if sync is not None:
             params["waitForSync"] = sync
 
+        encoded_graph = encode_path_param(self._graph)
+        encoded_vertex_id = self._encode_id(vertex_id)
         request = Request(
             method="put",
-            endpoint=f"/_api/gharial/{self._graph}/vertex/{vertex_id}",
+            endpoint=f"/_api/gharial/{encoded_graph}/vertex/{encoded_vertex_id}",
             headers=headers,
             params=params,
             data=vertex,
@@ -3116,9 +3183,11 @@ class VertexCollection(Collection):
         if sync is not None:
             params["waitForSync"] = sync
 
+        encoded_graph = encode_path_param(self._graph)
+        encoded_handle = self._encode_id(handle)
         request = Request(
             method="delete",
-            endpoint=f"/_api/gharial/{self._graph}/vertex/{handle}",
+            endpoint=f"/_api/gharial/{encoded_graph}/vertex/{encoded_handle}",
             params=params,
             headers=headers,
             write=self.name,
@@ -3189,9 +3258,11 @@ class EdgeCollection(Collection):
         """
         handle, body, headers = self._prep_from_doc(edge, rev, check_rev)
 
+        encoded_graph = encode_path_param(self._graph)
+        encoded_handle = self._encode_id(handle)
         request = Request(
             method="get",
-            endpoint=f"/_api/gharial/{self._graph}/edge/{handle}",
+            endpoint=f"/_api/gharial/{encoded_graph}/edge/{encoded_handle}",
             headers=headers,
             read=self.name,
         )
@@ -3237,9 +3308,11 @@ class EdgeCollection(Collection):
         if sync is not None:
             params["waitForSync"] = sync
 
+        encoded_graph = encode_path_param(self._graph)
+        encoded_name = encode_path_param(self.name)
         request = Request(
             method="post",
-            endpoint=f"/_api/gharial/{self._graph}/edge/{self.name}",
+            endpoint=f"/_api/gharial/{encoded_graph}/edge/{encoded_name}",
             data=edge,
             params=params,
             write=self.name,
@@ -3296,9 +3369,11 @@ class EdgeCollection(Collection):
         if sync is not None:
             params["waitForSync"] = sync
 
+        encoded_graph = encode_path_param(self._graph)
+        encoded_edge_id = self._encode_id(edge_id)
         request = Request(
             method="patch",
-            endpoint=f"/_api/gharial/{self._graph}/edge/{edge_id}",
+            endpoint=f"/_api/gharial/{encoded_graph}/edge/{encoded_edge_id}",
             headers=headers,
             params=params,
             data=edge,
@@ -3353,9 +3428,11 @@ class EdgeCollection(Collection):
         if sync is not None:
             params["waitForSync"] = sync
 
+        encoded_graph = encode_path_param(self._graph)
+        encoded_edge_id = self._encode_id(edge_id)
         request = Request(
             method="put",
-            endpoint=f"/_api/gharial/{self._graph}/edge/{edge_id}",
+            endpoint=f"/_api/gharial/{encoded_graph}/edge/{encoded_edge_id}",
             headers=headers,
             params=params,
             data=edge,
@@ -3412,9 +3489,11 @@ class EdgeCollection(Collection):
         if sync is not None:
             params["waitForSync"] = sync
 
+        encoded_graph = encode_path_param(self._graph)
+        encoded_handle = self._encode_id(handle)
         request = Request(
             method="delete",
-            endpoint=f"/_api/gharial/{self._graph}/edge/{handle}",
+            endpoint=f"/_api/gharial/{encoded_graph}/edge/{encoded_handle}",
             params=params,
             headers=headers,
             write=self.name,
@@ -3488,9 +3567,10 @@ class EdgeCollection(Collection):
         if direction is not None:
             params["direction"] = direction
 
+        encoded_name = encode_path_param(self.name)
         request = Request(
             method="get",
-            endpoint=f"/_api/edges/{self.name}",
+            endpoint=f"/_api/edges/{encoded_name}",
             params=params,
             read=self.name,
             headers={"x-arango-allow-dirty-read": "true"} if allow_dirty_read else None,
