@@ -1,4 +1,5 @@
 import time
+from unittest.mock import Mock
 
 import pytest
 from packaging import version
@@ -30,6 +31,20 @@ from tests.helpers import (
     generate_username,
     wait_for_cluster_resilient,
 )
+
+
+def test_collection_find_sorts_before_limit():
+    # AQL operations run in written order, so SORT must precede LIMIT
+    # for find(sort=..., limit=...) to return the top documents in
+    # sort order rather than sorting an arbitrary limited subset.
+    executor = Mock()
+    col = StandardCollection(connection=Mock(), executor=executor, name="movies")
+
+    col.find({}, skip=5, limit=10, sort=[{"sort_by": "title", "sort_order": "ASC"}])
+
+    request = executor.execute.call_args[0][0]
+    query = request.data["query"]
+    assert query.index("SORT") < query.index("LIMIT 5, 10")
 
 
 def test_collection_attributes(db, col, username):

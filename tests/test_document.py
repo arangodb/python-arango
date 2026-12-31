@@ -1195,6 +1195,17 @@ def test_document_find(col, bad_col, docs):
     assert found[0]["val"] == 6
     assert found[-1]["val"] == 1
 
+    # Test find with sort, skip and limit: sorting must happen before
+    # limiting, otherwise an arbitrary subset is sorted instead of
+    # returning the top documents in sort order.
+    found = list(col.find({}, limit=2, sort=[{"sort_by": "val", "sort_order": "DESC"}]))
+    assert [doc["val"] for doc in found] == [6, 5]
+
+    found = list(
+        col.find({}, skip=1, limit=2, sort=[{"sort_by": "val", "sort_order": "DESC"}])
+    )
+    assert [doc["val"] for doc in found] == [5, 4]
+
     # Test find (single match) with default options
     found = list(col.find({"val": 2}))
     assert len(found) == 1

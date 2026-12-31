@@ -864,8 +864,8 @@ class Collection(ApiGroup):
         query = f"""
             FOR doc IN @@collection
                 {filter_conditions}
-                LIMIT {skip_val}, {limit_val}
                 {sort_expression}
+            LIMIT {skip_val}, {limit_val}
                 RETURN doc
         """
         bind_vars = {
